@@ -21,26 +21,26 @@ instances carried by this protocol express privacy preferences for signaling
 and comparison; they do not by themselves define an enforcement mechanism that
 guarantees participant behavior. 
     " name="description">
-<meta content="xml2rfc 3.34.1" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="privacy preferences" name="keyword">
 <meta content="home networks" name="keyword">
 <meta content="internet of things" name="keyword">
 <meta content="device signaling" name="keyword">
 <meta content="draft-dsmullen-ppd-protocol-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.34.1
-    Python 3.14.8
-    ConfigArgParse 1.8.0
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.12.2
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.1
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-dsmullen-ppd-protocol.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1041,7 +1041,7 @@ svg {
   & :is([stroke="white"], [stroke^="#fff"]) {
     stroke: var(--background-color);
   }
-  & :is([fill="black"], [fill^="#000"], :not([fill])) {
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
     fill: var(--text-color);
   }
   & :is([fill="white"], [fill^="#fff"]) {
@@ -1056,11 +1056,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">PPDProt</td>
-<td class="right">October 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Smullen &amp; Scriber</td>
-<td class="center">Expires 16 April 2027</td>
+<td class="center">Expires 16 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1073,12 +1073,12 @@ svg {
 <dd class="internet-draft">draft-dsmullen-ppd-protocol-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-10-13" class="published">13 October 2026</time>
+<time datetime="2026-12-13" class="published">13 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-04-16">16 April 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-16">16 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1138,7 +1138,7 @@ guarantees participant behavior.<a href="#section-abstract-1" class="pilcrow">¶
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 16 April 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 16 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1359,7 +1359,7 @@ guarantees participant behavior.<a href="#section-abstract-1" class="pilcrow">¶
 <p id="section-1-1"><span>[<a href="#I-D.draft-dsmullen-ppd-architecture" class="cite xref">I-D.draft-dsmullen-ppd-architecture</a>]</span> defines the architectural roles,
 trust boundaries, and lifecycle meaning for Privacy Preference Declarations
 (PPDs) in home-network environments.
-<span>[<a href="#I-D.draft-dsmullen-ppd-taxonomy" class="cite xref">I-D.draft-dsmullen-ppd-taxonomy</a>]</span> defines the shared semantic floor used to
+<span>[<a href="#I-D.draft-dsmullen-ppd-taxonomy" class="cite xref">I-D.draft-dsmullen-ppd-taxonomy</a>]</span> defines the shared core vocabulary used to
 express privacy rules and participant declarations.
 This document specifies the participant-facing protocol behavior that sits
 between those two companion documents.
@@ -1390,7 +1390,7 @@ the <code>PPD participant</code>.
 That term can be easy to misread, so this document makes the intended boundary
 explicit:
 the protocol-side participant is a device or a service acting for a device, not
-the homeowner, household member, or operator who set or review household
+the homeowner, household member, or operator who sets or reviews household
 policy.<a href="#section-1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1512,7 +1512,7 @@ instance; and<a href="#section-4.1-5.5.1" class="pilcrow">¶</a></p>
 </li>
           <li id="section-4.1-5.6">
             <p id="section-4.1-5.6.1">both sides use freshness and lifecycle state to determine whether
-association remains current or must be renewed or replayed.<a href="#section-4.1-5.6.1" class="pilcrow">¶</a></p>
+association remains current, needs renewal, or requires reassociation.<a href="#section-4.1-5.6.1" class="pilcrow">¶</a></p>
 </li>
         </ol>
 </section>
@@ -1558,7 +1558,7 @@ service endpoint expects.<a href="#section-4.3-1" class="pilcrow">¶</a></p>
 <li class="normal" id="section-4.3-3.1">
             <p id="section-4.3-3.1.1"><code>direct-constrained</code>:
 authenticated direct-device participation for devices that can meet the
-minimum authenticated direct-participant bar without full certificate
+authentication requirements for direct participation without full certificate
 lifecycle expectations;<a href="#section-4.3-3.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.3-3.2">
@@ -1575,9 +1575,9 @@ authenticated participation by a service acting on behalf of a device.<a href="#
 <code>direct-constrained</code> and <code>direct-certificate</code>.
 <code>backend-mediated</code> is an extension profile.<a href="#section-4.3-4" class="pilcrow">¶</a></p>
 <p id="section-4.3-5">This document does not define an unauthenticated direct-participation profile.
-Extremely constrained devices that cannot satisfy the minimum authenticated
-direct-participant bar are expected to participate indirectly through a trusted
-intermediary, or remain non-participating.<a href="#section-4.3-5" class="pilcrow">¶</a></p>
+Extremely constrained devices that cannot meet the authentication requirements
+for direct participation are expected to participate indirectly through a
+trusted intermediary, or remain non-participating.<a href="#section-4.3-5" class="pilcrow">¶</a></p>
 <p id="section-4.3-6">Authenticated participation, regardless of mechanism family, <span class="bcp14">MUST</span> provide:<a href="#section-4.3-6" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-4.3-7.1">
@@ -1615,7 +1615,6 @@ extensions.<a href="#section-4.3-8" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-4.4-1">Every participant <span class="bcp14">MUST</span> support a configured or provisioned candidate PPD
 service origin.
-That is the minimum interoperable discovery floor.
 A candidate origin is an HTTP or HTTPS URI identifying a scheme, host, and
 optional port; a non-default port <span class="bcp14">MUST</span> be explicit.
 It <span class="bcp14">MUST NOT</span> contain user information, a non-root path, a query, or a fragment.
@@ -1661,7 +1660,7 @@ relative reference <code>device/register</code> yields
             <p id="section-4.4-7.1.1"><code>service_base_uri</code>, identifying the participant-facing API base URI;<a href="#section-4.4-7.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.4-7.2">
-            <p id="section-4.4-7.2.1"><code>protocol_version</code>, identifying the protocol version or profile;<a href="#section-4.4-7.2.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-7.2.1"><code>protocol_version</code>, identifying the protocol version of the advertised API;<a href="#section-4.4-7.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.4-7.3">
             <p id="section-4.4-7.3.1"><code>declaration_supported</code>, indicating whether participant declarations are
@@ -1677,11 +1676,17 @@ supported; and<a href="#section-4.4-7.4.1" class="pilcrow">¶</a></p>
         </ul>
 <p id="section-4.4-8">The response <span class="bcp14">MAY</span> also include <code>supported_taxonomy_releases</code> to identify
 taxonomy releases understood by the service.<a href="#section-4.4-8" class="pilcrow">¶</a></p>
-<p id="section-4.4-9">The metadata response <span class="bcp14">MUST NOT</span> expose household policy contents, participant
+<p id="section-4.4-9">Each metadata response advertises one protocol version for its
+<code>service_base_uri</code>. The participant checks the advertised version for
+compatibility before using that API. The version identifier is independent of
+the URI path. A deployment
+with participants that require different versions can provision separate service
+origins for those versions.<a href="#section-4.4-9" class="pilcrow">¶</a></p>
+<p id="section-4.4-10">The metadata response <span class="bcp14">MUST NOT</span> expose household policy contents, participant
 inventory, or acknowledgment history before the normal participant-facing trust
 checks succeed.
 The participant-facing discovery target is the PPD service endpoint itself, not
-an internal repository or policy-authority endpoint.<a href="#section-4.4-9" class="pilcrow">¶</a></p>
+an internal repository or policy-authority endpoint.<a href="#section-4.4-10" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -1772,6 +1777,13 @@ association.
 The participant no longer has current association until it successfully
 completes the minimum renewal procedure or, when required by the service,
 reassociation.<a href="#section-5.2-6" class="pilcrow">¶</a></p>
+<p id="section-5.2-7">For example, an endpoint can invalidate an association when the participant's
+effective policy changes. On its next renewal attempt, the participant detects
+a different policy identifier or hash in the retrieval response, or receives
+the <code>reassociation-required</code> problem. To restore current association, the
+participant obtains the applicable effective policy and acknowledges that
+instance. The endpoint rejects an acknowledgment for the superseded instance
+as described under Policy Acknowledgment.<a href="#section-5.2-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="reassociation-triggers">
@@ -1812,8 +1824,8 @@ PPD.
 Devices that do not participate remain outside the active message exchange.
 Their presence may influence local management or enforcement decisions, but
 such decisions are out of scope for this protocol.
-Extremely constrained devices that cannot satisfy the minimum authenticated
-direct-participant bar <span class="bcp14">MAY</span> instead be represented indirectly by a trusted
+Extremely constrained devices that cannot meet the authentication requirements
+for direct participation <span class="bcp14">MAY</span> instead be represented indirectly by a trusted
 intermediary that participates on their behalf.<a href="#section-5.4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1899,7 +1911,7 @@ instance.
 They do not define household policy authoring, repository-facing workflows,
 compliance attestation, or conflict-resolution procedure.<a href="#section-6.1-4" class="pilcrow">¶</a></p>
 <p id="section-6.1-5">When the effective policy changes, when freshness expires, or when other
-invalidating events occur, the same narrow operation set is replayed as needed
+invalidating events occur, the participant repeats the applicable operations
 to restore current association.<a href="#section-6.1-5" class="pilcrow">¶</a></p>
 <p id="section-6.1-6">A deployment <span class="bcp14">MAY</span> expose additional readback or manageability operations, but
 those are not required for baseline interoperability.
@@ -2268,7 +2280,10 @@ no userinfo, query, or fragment;<a href="#section-7.4-2.1.1" class="pilcrow">¶<
 </li>
           <li class="normal" id="section-7.4-2.2">
             <p id="section-7.4-2.2.1"><code>protocol_version</code> (required, text):
-protocol version or profile identifier for the participant-facing contract;<a href="#section-7.4-2.2.1" class="pilcrow">¶</a></p>
+case-sensitive protocol version identifier for the API at <code>service_base_uri</code>.
+A version identifier consists of one or more nonempty sequences of
+lowercase ASCII letters or digits separated by hyphens. The version defined
+by this document is <code>ppd-http-v1</code>;<a href="#section-7.4-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.4-2.3">
             <p id="section-7.4-2.3.1"><code>declaration_supported</code> (required, boolean):
@@ -2304,9 +2319,9 @@ deployment trust model.<a href="#section-7.4-3" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-7.5-1">The registration object identifies the participant and carries optional device
 metadata.
-The stable identifier is <code>device_id</code>.
-Other metadata fields are deployment-dependent and do not replace the stable
-participant identifier.<a href="#section-7.5-1" class="pilcrow">¶</a></p>
+The request supplies a stable <code>device_id</code> for the participant. The registration
+result returns the canonical <code>device_id</code> for subsequent exchanges. Other
+metadata fields are deployment-dependent.<a href="#section-7.5-1" class="pilcrow">¶</a></p>
 <p id="section-7.5-2">It contains:<a href="#section-7.5-2" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-7.5-3.1">
@@ -2352,7 +2367,9 @@ bound by registration.<a href="#section-7.6-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-7.6-3.1">
             <p id="section-7.6-3.1.1"><code>device_id</code> (required, text):
-canonical participant identifier established or confirmed by the service.<a href="#section-7.6-3.1.1" class="pilcrow">¶</a></p>
+stable canonical participant identifier established or confirmed by the
+service. It <span class="bcp14">MUST</span> be unique among participants in the service's registration
+scope and bound to the authenticated participant.<a href="#section-7.6-3.1.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -2369,7 +2386,7 @@ At minimum it contains <code>device_id</code>, <code>declaration_id</code>, and 
 Declaration statements use the shared taxonomy dimensions defined in
 <span>[<a href="#I-D.draft-dsmullen-ppd-taxonomy" class="cite xref">I-D.draft-dsmullen-ppd-taxonomy</a>]</span>.
 The taxonomy document defines the meaning of those fields, the qualifier
-families used with them, and the core semantic floor that keeps comparison
+families used with them, and the shared core vocabulary that keeps comparison
 computable across richer vocabularies; this protocol document defines only how
 such statements are carried.
 This document uses <code>operation</code> for participant-facing protocol exchanges such
@@ -2398,8 +2415,8 @@ release context and any required non-core prefix declarations;<a href="#section-
 </li>
           <li class="normal" id="section-7.7-4.4">
             <p id="section-7.7-4.4.1"><code>statements</code> (required, non-empty array of Declaration Statement Objects):
-participant-supplied descriptive dataflow cases stating which taxonomy-
-defined combinations apply to this participant.<a href="#section-7.7-4.4.1" class="pilcrow">¶</a></p>
+participant-supplied descriptive dataflow cases stating which
+taxonomy-defined combinations apply to this participant.<a href="#section-7.7-4.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-7.7-5">If a declaration uses any non-core compact prefix in its statements or
@@ -2959,7 +2976,7 @@ requested participant identifier;<a href="#section-8-5.2.1" class="pilcrow">¶</
 </li>
         <li class="normal" id="section-8-5.3">
           <p id="section-8-5.3.1"><code>reassociation-required</code>:
-current association is no longer valid and the participant must replay the
+current association is no longer valid and the participant must repeat the
 required lifecycle steps;<a href="#section-8-5.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-8-5.4">
@@ -3078,7 +3095,7 @@ acknowledgment history.
 <p id="section-10-1">Where policy tags, labels, or other string identifiers are exchanged in this
 protocol, future profiles <span class="bcp14">SHOULD</span> define comparison and storage behavior that is
 consistent across vendors and locales.
-Where internationalized strings are used, alignment with <span>[<a href="#RFC7564" class="cite xref">RFC7564</a>]</span> <span class="bcp14">SHOULD</span> be
+Where internationalized strings are used, alignment with <span>[<a href="#RFC8264" class="cite xref">RFC8264</a>]</span> <span class="bcp14">SHOULD</span> be
 considered.<a href="#section-10-1" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -3176,6 +3193,14 @@ participant-facing PPD API base URI for the advertised protocol version.<a href=
 <a href="#section-12.1" class="section-number selfRef">12.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
         </h3>
 <dl class="references">
+<dt id="I-D.draft-dsmullen-ppd-architecture">[I-D.draft-dsmullen-ppd-architecture]</dt>
+        <dd>
+<span class="refAuthor">Smullen, D.</span> and <span class="refAuthor">B. Scriber</span>, <span class="refTitle">"Privacy Preference Declaration for Home Networks"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-dsmullen-ppd-architecture-11</span>, <time datetime="2026-10-13" class="refDate">13 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-architecture-11">https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-architecture-11</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.draft-dsmullen-ppd-taxonomy">[I-D.draft-dsmullen-ppd-taxonomy]</dt>
+        <dd>
+<span class="refAuthor">Smullen, D.</span> and <span class="refAuthor">B. Scriber</span>, <span class="refTitle">"Privacy Preference Declaration Taxonomy"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-dsmullen-ppd-taxonomy-06</span>, <time datetime="2026-11-22" class="refDate">22 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-taxonomy-06">https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-taxonomy-06</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC2119">[RFC2119]</dt>
         <dd>
 <span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
@@ -3209,14 +3234,6 @@ participant-facing PPD API base URI for the advertised protocol version.<a href=
 <a href="#section-12.2" class="section-number selfRef">12.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
-<dt id="I-D.draft-dsmullen-ppd-architecture">[I-D.draft-dsmullen-ppd-architecture]</dt>
-        <dd>
-<span class="refAuthor">Smullen, D.</span> and <span class="refAuthor">B. Scriber</span>, <span class="refTitle">"Privacy Preference Declaration for Home Networks"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-dsmullen-ppd-architecture-11</span>, <time datetime="2026-10-13" class="refDate">13 October 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-architecture-11">https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-architecture-11</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="I-D.draft-dsmullen-ppd-taxonomy">[I-D.draft-dsmullen-ppd-taxonomy]</dt>
-        <dd>
-<span class="refAuthor">Smullen, D.</span> and <span class="refAuthor">B. Scriber</span>, <span class="refTitle">"Privacy Preference Declaration Taxonomy"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-dsmullen-ppd-taxonomy-05</span>, <time datetime="2026-05-22" class="refDate">22 May 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-taxonomy-05">https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-taxonomy-05</a>&gt;</span>. </dd>
-<dd class="break"></dd>
 <dt id="RFC3339">[RFC3339]</dt>
         <dd>
 <span class="refAuthor">Klyne, G.</span> and <span class="refAuthor">C. Newman</span>, <span class="refTitle">"Date and Time on the Internet: Timestamps"</span>, <span class="seriesInfo">RFC 3339</span>, <span class="seriesInfo">DOI 10.17487/RFC3339</span>, <time datetime="2002-07" class="refDate">July 2002</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc3339">https://www.rfc-editor.org/rfc/rfc3339</a>&gt;</span>. </dd>
@@ -3225,13 +3242,13 @@ participant-facing PPD API base URI for the advertised protocol version.<a href=
         <dd>
 <span class="refAuthor">Farrell, S.</span> and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"Pervasive Monitoring Is an Attack"</span>, <span class="seriesInfo">BCP 188</span>, <span class="seriesInfo">RFC 7258</span>, <span class="seriesInfo">DOI 10.17487/RFC7258</span>, <time datetime="2014-05" class="refDate">May 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7258">https://www.rfc-editor.org/rfc/rfc7258</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="RFC7564">[RFC7564]</dt>
-        <dd>
-<span class="refAuthor">Saint-Andre, P.</span> and <span class="refAuthor">M. Blanchet</span>, <span class="refTitle">"PRECIS Framework: Preparation, Enforcement, and Comparison of Internationalized Strings in Application Protocols"</span>, <span class="seriesInfo">RFC 7564</span>, <span class="seriesInfo">DOI 10.17487/RFC7564</span>, <time datetime="2015-05" class="refDate">May 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7564">https://www.rfc-editor.org/rfc/rfc7564</a>&gt;</span>. </dd>
-<dd class="break"></dd>
 <dt id="RFC8006">[RFC8006]</dt>
         <dd>
 <span class="refAuthor">Niven-Jenkins, B.</span>, <span class="refAuthor">Murray, R.</span>, <span class="refAuthor">Caulfield, M.</span>, and <span class="refAuthor">K. Ma</span>, <span class="refTitle">"Content Delivery Network Interconnection (CDNI) Metadata"</span>, <span class="seriesInfo">RFC 8006</span>, <span class="seriesInfo">DOI 10.17487/RFC8006</span>, <time datetime="2016-12" class="refDate">December 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8006">https://www.rfc-editor.org/rfc/rfc8006</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8264">[RFC8264]</dt>
+        <dd>
+<span class="refAuthor">Saint-Andre, P.</span> and <span class="refAuthor">M. Blanchet</span>, <span class="refTitle">"PRECIS Framework: Preparation, Enforcement, and Comparison of Internationalized Strings in Application Protocols"</span>, <span class="seriesInfo">RFC 8264</span>, <span class="seriesInfo">DOI 10.17487/RFC8264</span>, <time datetime="2017-10" class="refDate">October 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8264">https://www.rfc-editor.org/rfc/rfc8264</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8785">[RFC8785]</dt>
         <dd>

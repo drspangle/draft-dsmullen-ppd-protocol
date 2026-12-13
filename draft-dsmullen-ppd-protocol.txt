@@ -5,7 +5,7 @@
 Network Working Group                                         D. Smullen
 Internet-Draft                                                B. Scriber
 Intended status: Standards Track                               CableLabs
-Expires: 16 April 2027                                   13 October 2026
+Expires: 16 June 2027                                   13 December 2026
 
 
          Privacy Preference Declaration Protocol Specification
@@ -55,7 +55,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 16 April 2027.
+   This Internet-Draft will expire on 16 June 2027.
 
 Copyright Notice
 
@@ -131,7 +131,7 @@ Table of Contents
    [I-D.draft-dsmullen-ppd-architecture] defines the architectural
    roles, trust boundaries, and lifecycle meaning for Privacy Preference
    Declarations (PPDs) in home-network environments.
-   [I-D.draft-dsmullen-ppd-taxonomy] defines the shared semantic floor
+   [I-D.draft-dsmullen-ppd-taxonomy] defines the shared core vocabulary
    used to express privacy rules and participant declarations.  This
    document specifies the participant-facing protocol behavior that sits
    between those two companion documents.  The broader relationship
@@ -166,8 +166,8 @@ Table of Contents
    actor is the PPD participant.  That term can be easy to misread, so
    this document makes the intended boundary explicit: the protocol-side
    participant is a device or a service acting for a device, not the
-   homeowner, household member, or operator who set or review household
-   policy.
+   homeowner, household member, or operator who sets or reviews
+   household policy.
 
 2.  Conventions and Definitions
 
@@ -253,7 +253,8 @@ Table of Contents
        policy instance; and
 
    6.  both sides use freshness and lifecycle state to determine whether
-       association remains current or must be renewed or replayed.
+       association remains current, needs renewal, or requires
+       reassociation.
 
 4.2.  Transport and Serialization
 
@@ -287,8 +288,8 @@ Table of Contents
    The following profile identifiers are defined:
 
    *  direct-constrained: authenticated direct-device participation for
-      devices that can meet the minimum authenticated direct-participant
-      bar without full certificate lifecycle expectations;
+      devices that can meet the authentication requirements for direct
+      participation without full certificate lifecycle expectations;
 
    *  direct-certificate: authenticated direct-device participation for
       devices that can support stronger certificate-capable deployments;
@@ -302,8 +303,8 @@ Table of Contents
    extension profile.
 
    This document does not define an unauthenticated direct-participation
-   profile.  Extremely constrained devices that cannot satisfy the
-   minimum authenticated direct-participant bar are expected to
+   profile.  Extremely constrained devices that cannot meet the
+   authentication requirements for direct participation are expected to
    participate indirectly through a trusted intermediary, or remain non-
    participating.
 
@@ -335,12 +336,11 @@ Table of Contents
 4.4.  Candidate Discovery and Metadata Confirmation
 
    Every participant MUST support a configured or provisioned candidate
-   PPD service origin.  That is the minimum interoperable discovery
-   floor.  A candidate origin is an HTTP or HTTPS URI identifying a
-   scheme, host, and optional port; a non-default port MUST be explicit.
-   It MUST NOT contain user information, a non-root path, a query, or a
-   fragment.  A discovery profile that yields only a hostname MUST
-   define how the scheme and port are selected.
+   PPD service origin.  A candidate origin is an HTTP or HTTPS URI
+   identifying a scheme, host, and optional port; a non-default port
+   MUST be explicit.  It MUST NOT contain user information, a non-root
+   path, a query, or a fragment.  A discovery profile that yields only a
+   hostname MUST define how the scheme and port are selected.
 
    This protocol does not standardize one universal automatic discovery
    mechanism.  Participants MAY additionally learn candidate PPD service
@@ -381,7 +381,8 @@ Table of Contents
 
    *  service_base_uri, identifying the participant-facing API base URI;
 
-   *  protocol_version, identifying the protocol version or profile;
+   *  protocol_version, identifying the protocol version of the
+      advertised API;
 
    *  declaration_supported, indicating whether participant declarations
       are supported;
@@ -394,6 +395,13 @@ Table of Contents
 
    The response MAY also include supported_taxonomy_releases to identify
    taxonomy releases understood by the service.
+
+   Each metadata response advertises one protocol version for its
+   service_base_uri.  The participant checks the advertised version for
+   compatibility before using that API.  The version identifier is
+   independent of the URI path.  A deployment with participants that
+   require different versions can provision separate service origins for
+   those versions.
 
    The metadata response MUST NOT expose household policy contents,
    participant inventory, or acknowledgment history before the normal
@@ -463,6 +471,15 @@ Table of Contents
    current association until it successfully completes the minimum
    renewal procedure or, when required by the service, reassociation.
 
+   For example, an endpoint can invalidate an association when the
+   participant's effective policy changes.  On its next renewal attempt,
+   the participant detects a different policy identifier or hash in the
+   retrieval response, or receives the reassociation-required problem.
+   To restore current association, the participant obtains the
+   applicable effective policy and acknowledges that instance.  The
+   endpoint rejects an acknowledgment for the superseded instance as
+   described under Policy Acknowledgment.
+
 5.3.  Reassociation Triggers
 
    A participant enters needs reassociation when current association can
@@ -489,9 +506,9 @@ Table of Contents
    the active message exchange.  Their presence may influence local
    management or enforcement decisions, but such decisions are out of
    scope for this protocol.  Extremely constrained devices that cannot
-   satisfy the minimum authenticated direct-participant bar MAY instead
-   be represented indirectly by a trusted intermediary that participates
-   on their behalf.
+   meet the authentication requirements for direct participation MAY
+   instead be represented indirectly by a trusted intermediary that
+   participates on their behalf.
 
 5.5.  Comparison Outcome Categories
 
@@ -554,8 +571,8 @@ Table of Contents
    resolution procedure.
 
    When the effective policy changes, when freshness expires, or when
-   other invalidating events occur, the same narrow operation set is
-   replayed as needed to restore current association.
+   other invalidating events occur, the participant repeats the
+   applicable operations to restore current association.
 
    A deployment MAY expose additional readback or manageability
    operations, but those are not required for baseline interoperability.
@@ -835,8 +852,11 @@ Table of Contents
       host, and effective port as the candidate origin, a path ending in
       /, and no userinfo, query, or fragment;
 
-   *  protocol_version (required, text): protocol version or profile
-      identifier for the participant-facing contract;
+   *  protocol_version (required, text): case-sensitive protocol version
+      identifier for the API at service_base_uri.  A version identifier
+      consists of one or more nonempty sequences of lowercase ASCII
+      letters or digits separated by hyphens.  The version defined by
+      this document is ppd-http-v1;
 
    *  declaration_supported (required, boolean): whether the service
       accepts Device Declaration Objects;
@@ -861,9 +881,10 @@ Table of Contents
 7.5.  Device Registration Object
 
    The registration object identifies the participant and carries
-   optional device metadata.  The stable identifier is device_id.  Other
-   metadata fields are deployment-dependent and do not replace the
-   stable participant identifier.
+   optional device metadata.  The request supplies a stable device_id
+   for the participant.  The registration result returns the canonical
+   device_id for subsequent exchanges.  Other metadata fields are
+   deployment-dependent.
 
    It contains:
 
@@ -893,8 +914,10 @@ Table of Contents
 
    It contains:
 
-   *  device_id (required, text): canonical participant identifier
-      established or confirmed by the service.
+   *  device_id (required, text): stable canonical participant
+      identifier established or confirmed by the service.  It MUST be
+      unique among participants in the service's registration scope and
+      bound to the authenticated participant.
 
 7.7.  Device Declaration Object
 
@@ -904,7 +927,7 @@ Table of Contents
    statements use the shared taxonomy dimensions defined in
    [I-D.draft-dsmullen-ppd-taxonomy].  The taxonomy document defines the
    meaning of those fields, the qualifier families used with them, and
-   the core semantic floor that keeps comparison computable across
+   the shared core vocabulary that keeps comparison computable across
    richer vocabularies; this protocol document defines only how such
    statements are carried.  This document uses operation for
    participant-facing protocol exchanges such as registration,
@@ -932,7 +955,7 @@ Table of Contents
 
    *  statements (required, non-empty array of Declaration Statement
       Objects): participant-supplied descriptive dataflow cases stating
-      which taxonomy- defined combinations apply to this participant.
+      which taxonomy-defined combinations apply to this participant.
 
    If a declaration uses any non-core compact prefix in its statements
    or constraints, the taxonomy object is REQUIRED.
@@ -1367,7 +1390,7 @@ Table of Contents
       identifier;
 
    *  reassociation-required: current association is no longer valid and
-      the participant must replay the required lifecycle steps;
+      the participant must repeat the required lifecycle steps;
 
    *  stale-association: the acknowledged policy instance may still be
       current, but freshness expired and renewal is required;
@@ -1462,7 +1485,7 @@ Table of Contents
    Where policy tags, labels, or other string identifiers are exchanged
    in this protocol, future profiles SHOULD define comparison and
    storage behavior that is consistent across vendors and locales.
-   Where internationalized strings are used, alignment with [RFC7564]
+   Where internationalized strings are used, alignment with [RFC8264]
    SHOULD be considered.
 
 11.  IANA Considerations
@@ -1526,6 +1549,20 @@ Table of Contents
 
 12.1.  Normative References
 
+   [I-D.draft-dsmullen-ppd-architecture]
+              Smullen, D. and B. Scriber, "Privacy Preference
+              Declaration for Home Networks", Work in Progress,
+              Internet-Draft, draft-dsmullen-ppd-architecture-11, 13
+              October 2026, <https://datatracker.ietf.org/doc/html/
+              draft-dsmullen-ppd-architecture-11>.
+
+   [I-D.draft-dsmullen-ppd-taxonomy]
+              Smullen, D. and B. Scriber, "Privacy Preference
+              Declaration Taxonomy", Work in Progress, Internet-Draft,
+              draft-dsmullen-ppd-taxonomy-06, 22 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-
+              taxonomy-06>.
+
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
               DOI 10.17487/RFC2119, March 1997,
@@ -1555,20 +1592,6 @@ Table of Contents
 
 12.2.  Informative References
 
-   [I-D.draft-dsmullen-ppd-architecture]
-              Smullen, D. and B. Scriber, "Privacy Preference
-              Declaration for Home Networks", Work in Progress,
-              Internet-Draft, draft-dsmullen-ppd-architecture-11, 13
-              October 2026, <https://datatracker.ietf.org/doc/html/
-              draft-dsmullen-ppd-architecture-11>.
-
-   [I-D.draft-dsmullen-ppd-taxonomy]
-              Smullen, D. and B. Scriber, "Privacy Preference
-              Declaration Taxonomy", Work in Progress, Internet-Draft,
-              draft-dsmullen-ppd-taxonomy-05, 22 May 2026,
-              <https://datatracker.ietf.org/doc/html/draft-dsmullen-ppd-
-              taxonomy-05>.
-
    [RFC3339]  Klyne, G. and C. Newman, "Date and Time on the Internet:
               Timestamps", RFC 3339, DOI 10.17487/RFC3339, July 2002,
               <https://www.rfc-editor.org/rfc/rfc3339>.
@@ -1577,16 +1600,16 @@ Table of Contents
               Attack", BCP 188, RFC 7258, DOI 10.17487/RFC7258, May
               2014, <https://www.rfc-editor.org/rfc/rfc7258>.
 
-   [RFC7564]  Saint-Andre, P. and M. Blanchet, "PRECIS Framework:
-              Preparation, Enforcement, and Comparison of
-              Internationalized Strings in Application Protocols",
-              RFC 7564, DOI 10.17487/RFC7564, May 2015,
-              <https://www.rfc-editor.org/rfc/rfc7564>.
-
    [RFC8006]  Niven-Jenkins, B., Murray, R., Caulfield, M., and K. Ma,
               "Content Delivery Network Interconnection (CDNI)
               Metadata", RFC 8006, DOI 10.17487/RFC8006, December 2016,
               <https://www.rfc-editor.org/rfc/rfc8006>.
+
+   [RFC8264]  Saint-Andre, P. and M. Blanchet, "PRECIS Framework:
+              Preparation, Enforcement, and Comparison of
+              Internationalized Strings in Application Protocols",
+              RFC 8264, DOI 10.17487/RFC8264, October 2017,
+              <https://www.rfc-editor.org/rfc/rfc8264>.
 
    [RFC8785]  Rundgren, A., Jordan, B., and S. Erdtman, "JSON
               Canonicalization Scheme (JCS)", RFC 8785,
