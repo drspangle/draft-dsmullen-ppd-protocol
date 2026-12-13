@@ -112,3 +112,18 @@ origin of the effective policy instance, not the provenance of data later
 collected or derived by household devices. Company-specific taxonomies and
 extensions remain in scope when they map back to the shared core primitives and
 are declared through the taxonomy context."
+
+## Proposal: Keep policy identity stable across renewal schedule changes
+
+The current hash covers the effective-policy object, including freshness
+metadata. Changing only `renew_by` or `renewal_interval` can therefore
+change the hash and move the participant from ordinary renewal to reassociation.
+
+Consider keeping `policy_id` and `policy_hash` stable across timing-only
+updates. Define the exact canonical hash inputs, including the rules and any
+taxonomy context needed to interpret them. Continue protecting the renewal
+schedule in the authenticated exchange. Specify when a revised deadline
+applies and retain freshness and replay protections for acknowledgments.
+
+This proposal needs agreement on the hash input and renewal behavior before
+updating the wire specification, examples, or implementation.
