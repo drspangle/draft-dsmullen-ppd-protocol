@@ -1,13 +1,20 @@
 ---
 title: "Privacy Preference Declaration Protocol Specification"
 abbrev: "PPDProt"
-category: info
+category: std
 
 docname: draft-dsmullen-ppd-protocol-latest
 number:
 date:
 consensus: false
 v: 3
+normative:
+  I-D.draft-dsmullen-ppd-architecture: I-D.draft-dsmullen-ppd-architecture-11
+  I-D.draft-dsmullen-ppd-taxonomy: I-D.draft-dsmullen-ppd-taxonomy-06
+  RFC3986:
+  RFC8615:
+  RFC9110:
+  RFC9457:
 keyword:
  - privacy preferences
  - home networks
@@ -47,16 +54,16 @@ guarantees participant behavior.
 
 # Introduction
 
-{{?I-D.draft-dsmullen-ppd-architecture}} defines the architectural roles,
+{{I-D.draft-dsmullen-ppd-architecture}} defines the architectural roles,
 trust boundaries, and lifecycle meaning for Privacy Preference Declarations
 (PPDs) in home-network environments.
-{{?I-D.draft-dsmullen-ppd-taxonomy}} defines the shared semantic floor used to
+{{I-D.draft-dsmullen-ppd-taxonomy}} defines the shared core vocabulary used to
 express privacy rules and participant declarations.
 This document specifies the participant-facing protocol behavior that sits
 between those two companion documents.
 The broader relationship between PPD and earlier work such as DNT, P3P, MUD,
 and privacy-vocabulary or policy-expression efforts is discussed in
-{{?I-D.draft-dsmullen-ppd-architecture}}.
+{{I-D.draft-dsmullen-ppd-architecture}}.
 This document does not restate that comparison except where needed to explain
 protocol behavior.
 
@@ -84,7 +91,7 @@ the `PPD participant`.
 That term can be easy to misread, so this document makes the intended boundary
 explicit:
 the protocol-side participant is a device or a service acting for a device, not
-the homeowner, household member, or operator who set or review household
+the homeowner, household member, or operator who sets or reviews household
 policy.
 
 # Conventions and Definitions
@@ -92,7 +99,7 @@ policy.
 {::boilerplate bcp14-tagged}
 
 This document reuses the terminology defined in
-{{?I-D.draft-dsmullen-ppd-architecture}}.
+{{I-D.draft-dsmullen-ppd-architecture}}.
 In particular, it relies on the meanings of `PPD participant`,
 `PPD service endpoint`, `policy authority`, `effective policy`,
 `association`, `current association`, `stale association`, and
@@ -153,15 +160,24 @@ The baseline end-to-end story is therefore:
 5. the device-side participant acknowledges receipt of that exact policy
    instance; and
 6. both sides use freshness and lifecycle state to determine whether
-   association remains current or must be renewed or replayed.
+   association remains current, needs renewal, or requires reassociation.
 
 ## Transport and Serialization
 
 The baseline participant-facing protocol uses:
 
 * HTTP over IP;
-* the path prefix `/ppd/v1`; and
 * JSON request and response bodies using `application/json`.
+
+HTTP method, status-code, and representation semantics follow RFC 9110
+{{RFC9110}} unless this document specifies otherwise.
+Any message body containing a PPD request or successful response object MUST
+use `Content-Type: application/json`.
+
+The protocol does not prescribe a fixed deployment path for its API.
+The participant discovers the API base URI through the origin-level
+well-known resource defined below, and resolves the operation references
+against that base URI using {{RFC3986}}.
 
 This document treats JSON as the baseline interoperable encoding.
 More compact encodings MAY be defined by future deployment profiles where
@@ -178,7 +194,7 @@ The following profile identifiers are defined:
 
 * `direct-constrained`:
   authenticated direct-device participation for devices that can meet the
-  minimum authenticated direct-participant bar without full certificate
+  authentication requirements for direct participation without full certificate
   lifecycle expectations;
 * `direct-certificate`:
   authenticated direct-device participation for devices that can support
@@ -191,9 +207,9 @@ The baseline interoperable profile set for this document consists of
 `backend-mediated` is an extension profile.
 
 This document does not define an unauthenticated direct-participation profile.
-Extremely constrained devices that cannot satisfy the minimum authenticated
-direct-participant bar are expected to participate indirectly through a trusted
-intermediary, or remain non-participating.
+Extremely constrained devices that cannot meet the authentication requirements
+for direct participation are expected to participate indirectly through a
+trusted intermediary, or remain non-participating.
 
 Authenticated participation, regardless of mechanism family, MUST provide:
 
@@ -216,34 +232,71 @@ extensions.
 
 ## Candidate Discovery and Metadata Confirmation
 
-Every participant MUST support a configured or provisioned participant-facing
-PPD service endpoint.
-That is the minimum interoperable discovery floor.
+Every participant MUST support a configured or provisioned candidate PPD
+service origin.
+A candidate origin is an HTTP or HTTPS URI identifying a scheme, host, and
+optional port; a non-default port MUST be explicit.
+It MUST NOT contain user information, a non-root path, a query, or a fragment.
+A discovery profile that yields only a hostname MUST define how the scheme and
+port are selected.
 
 This protocol does not standardize one universal automatic discovery mechanism.
-Participants MAY additionally learn candidate PPD service endpoints through
+Participants MAY additionally learn candidate PPD service origins through
 local naming, DHCP-delivered hints, multicast service discovery,
 default-gateway probing, Wi-Fi onboarding hints, or comparable local-network
 mechanisms.
 Such mechanisms are optional discovery profiles unless a deployment profile
 requires them.
-Discovery yields candidate endpoints only; it does not establish authority.
+A discovery profile MAY define an ordered candidate sequence for a deployment
+or participant class, but this protocol does not require one universal
+automatic sequence.
+Discovery yields candidate origins only; it does not establish authority.
 
-A participant that learns a candidate endpoint through any discovery method
+A participant that learns a candidate origin through any discovery method
 MUST confirm that the endpoint supports this protocol before deeper
 interaction.
-For that purpose, the baseline protocol defines:
+For an HTTP or HTTPS candidate origin, the participant retrieves the Service
+Metadata Object from the origin-level well-known URI `/.well-known/ppd`,
+defined in accordance with {{RFC8615}}.
+The well-known URI confirms the PPD service and advertises its API base URI;
+it does not require the API itself to be mounted at the origin root.
+Retrieving the metadata confirms protocol support but does not establish
+endpoint authority or trust.
 
-* `GET /ppd/v1/meta`
+The Service Metadata Object MUST include a `service_base_uri` identifying the
+API base URI for the advertised protocol version.
+It MUST be an absolute HTTP or HTTPS URI whose scheme, host, and effective
+port match the candidate origin, with a path ending in `/` and no userinfo,
+query, or fragment component.
+The path MAY include any deployment-selected prefix, including a version
+segment.
+Operation references defined below are relative URI references and MUST be
+resolved against `service_base_uri` according to {{RFC3986}}.
 
-The metadata response is expected to identify at least:
+For example, if the candidate origin is `https://home.example:8443` and the
+metadata advertises `https://home.example:8443/home/ppd/v1/`, resolving the
+relative reference `device/register` yields
+`https://home.example:8443/home/ppd/v1/device/register`.
 
-* the participant-facing service URI;
-* the protocol version or profile identifier;
-* the taxonomy release or releases understood by the service;
-* whether participant declarations are supported;
-* whether protected acknowledgments are supported; and
-* the expected security mode or trust profile.
+The metadata response MUST include the following fields:
+
+* `service_base_uri`, identifying the participant-facing API base URI;
+* `protocol_version`, identifying the protocol version of the advertised API;
+* `declaration_supported`, indicating whether participant declarations are
+  supported;
+* `ack_supported`, indicating whether protected acknowledgments are
+  supported; and
+* `security_profile`, identifying the expected deployment security profile.
+
+The response MAY also include `supported_taxonomy_releases` to identify
+taxonomy releases understood by the service.
+
+Each metadata response advertises one protocol version for its
+`service_base_uri`. The participant checks the advertised version for
+compatibility before using that API. The version identifier is independent of
+the URI path. A deployment
+with participants that require different versions can provision separate service
+origins for those versions.
 
 The metadata response MUST NOT expose household policy contents, participant
 inventory, or acknowledgment history before the normal participant-facing trust
@@ -257,10 +310,10 @@ an internal repository or policy-authority endpoint.
 
 The baseline participant lifecycle is:
 
-1. obtain one or more candidate PPD service endpoints;
-2. confirm a selected endpoint using `GET /ppd/v1/meta`;
-3. authenticate the selected endpoint according to the deployment's trust
-   profile;
+1. obtain one or more candidate PPD service origins;
+2. retrieve metadata from `GET /.well-known/ppd` on a selected origin;
+3. authenticate the advertised service endpoint according to the deployment's
+   trust profile;
 4. register participant identity and metadata;
 5. optionally submit a participant declaration;
 6. retrieve the current applicable effective policy instance; and
@@ -288,7 +341,8 @@ one of the following:
 For baseline interoperability, the minimum renewal procedure is:
 
 1. the participant retrieves the current applicable effective policy instance
-   using `GET /ppd/v1/policy/effective/{device_id}`;
+   using the relative reference `policy/effective/{device_id}` resolved
+   against `service_base_uri`;
 2. if the returned `policy_id` and `policy_hash` still identify the same policy
    instance the participant currently treats as associated, the participant
    renews by sending a fresh Policy Acknowledgment Object for that instance; and
@@ -303,6 +357,14 @@ association.
 The participant no longer has current association until it successfully
 completes the minimum renewal procedure or, when required by the service,
 reassociation.
+
+For example, an endpoint can invalidate an association when the participant's
+effective policy changes. On its next renewal attempt, the participant detects
+a different policy identifier or hash in the retrieval response, or receives
+the `reassociation-required` problem. To restore current association, the
+participant obtains the applicable effective policy and acknowledges that
+instance. The endpoint rejects an acknowledgment for the superseded instance
+as described under Policy Acknowledgment.
 
 ## Reassociation Triggers
 
@@ -327,8 +389,8 @@ PPD.
 Devices that do not participate remain outside the active message exchange.
 Their presence may influence local management or enforcement decisions, but
 such decisions are out of scope for this protocol.
-Extremely constrained devices that cannot satisfy the minimum authenticated
-direct-participant bar MAY instead be represented indirectly by a trusted
+Extremely constrained devices that cannot meet the authentication requirements
+for direct participation MAY instead be represented indirectly by a trusted
 intermediary that participates on their behalf.
 
 ## Comparison Outcome Categories
@@ -366,11 +428,14 @@ It does not define a universal resolution procedure.
 
 The baseline participant-facing operation set is:
 
-1. `GET /ppd/v1/meta`
-2. `POST /ppd/v1/device/register`
-3. `POST /ppd/v1/device/declaration` (optional)
-4. `GET /ppd/v1/policy/effective/{device_id}`
-5. `POST /ppd/v1/device/ack`
+1. `GET /.well-known/ppd` on the candidate origin
+2. `POST device/register` relative to `service_base_uri`
+3. `POST device/declaration` relative to `service_base_uri` (optional)
+4. `GET policy/effective/{device_id}` relative to `service_base_uri`
+5. `POST device/ack` relative to `service_base_uri`
+
+The operation references in this list are relative URI references, not
+origin-root paths.
 
 These operations form a narrow control path.
 They let a device-side participant confirm the home-side service, identify
@@ -381,7 +446,7 @@ They do not define household policy authoring, repository-facing workflows,
 compliance attestation, or conflict-resolution procedure.
 
 When the effective policy changes, when freshness expires, or when other
-invalidating events occur, the same narrow operation set is replayed as needed
+invalidating events occur, the participant repeats the applicable operations
 to restore current association.
 
 A deployment MAY expose additional readback or manageability operations, but
@@ -391,7 +456,10 @@ operator-only status endpoints.
 
 ## Metadata Confirmation
 
-### `GET /ppd/v1/meta`
+### `GET /.well-known/ppd`
+
+This request targets the root-level well-known URI on a candidate origin.
+It is defined for the `http` and `https` URI schemes.
 
 Purpose:
 
@@ -399,11 +467,14 @@ Purpose:
 * advertise baseline feature support; and
 * communicate security expectations before registration or policy retrieval.
 
-A successful response MUST be a Service Metadata Object.
+A successful response MUST include a Service Metadata Object and the
+`Content-Type: application/json` header field.
 
 ## Registration
 
-### `POST /ppd/v1/device/register`
+### `POST device/register`
+
+Resolve this relative reference against `service_base_uri`.
 
 Purpose:
 
@@ -434,7 +505,9 @@ service URI, supported feature flags, or security profile.
 
 ## Declaration
 
-### `POST /ppd/v1/device/declaration`
+### `POST device/declaration`
+
+Resolve this relative reference against `service_base_uri`.
 
 Purpose:
 
@@ -450,7 +523,7 @@ See Device Declaration Object and Declaration Statement Object below for the
 precise object shape.
 
 A declaration carries one or more descriptive statements that use the taxonomy
-dimensions defined in {{?I-D.draft-dsmullen-ppd-taxonomy}}, such as data type,
+dimensions defined in {{I-D.draft-dsmullen-ppd-taxonomy}}, such as data type,
 purpose, action, source, and handling context.
 In this model, handling context means the context in which a dataflow occurs
 or into which it is directed; it is not limited to transfer destinations.
@@ -468,7 +541,11 @@ baseline negotiation or homeowner-prompt channel.
 
 ## Effective Policy Retrieval
 
-### `GET /ppd/v1/policy/effective/{device_id}`
+### `GET policy/effective/{device_id}`
+
+Resolve this relative reference against `service_base_uri`.
+The `{device_id}` template value MUST be percent-encoded as a single URI path
+segment before the reference is resolved.
 
 Purpose:
 
@@ -500,7 +577,9 @@ full derivation algorithm.
 
 ## Policy Acknowledgment
 
-### `POST /ppd/v1/device/ack`
+### `POST device/ack`
+
+Resolve this relative reference against `service_base_uri`.
 
 Purpose:
 
@@ -620,10 +699,15 @@ The service metadata object describes a candidate endpoint before deeper
 interaction.
 It contains:
 
-* `service_uri` (required, URI string):
-  canonical participant-facing service URI;
+* `service_base_uri` (required, absolute HTTP or HTTPS URI):
+  API base URI for the advertised protocol version, with the same scheme,
+  host, and effective port as the candidate origin, a path ending in `/`, and
+  no userinfo, query, or fragment;
 * `protocol_version` (required, text):
-  protocol version or profile identifier for the participant-facing contract;
+  case-sensitive protocol version identifier for the API at `service_base_uri`.
+  A version identifier consists of one or more nonempty sequences of
+  lowercase ASCII letters or digits separated by hyphens. The version defined
+  by this document is `ppd-http-v1`;
 * `declaration_supported` (required, boolean):
   whether the service accepts Device Declaration Objects;
 * `ack_supported` (required, boolean):
@@ -638,13 +722,17 @@ It contains:
   These release identifiers are secondary validation context, not the primary
   semantic hook for taxonomy-bearing terms.
 
+A participant evaluates `security_profile` from this object as part of deciding
+whether it can continue with the candidate endpoint under the applicable
+deployment trust model.
+
 ## Device Registration Object
 
 The registration object identifies the participant and carries optional device
 metadata.
-The stable identifier is `device_id`.
-Other metadata fields are deployment-dependent and do not replace the stable
-participant identifier.
+The request supplies a stable `device_id` for the participant. The registration
+result returns the canonical `device_id` for subsequent exchanges. Other
+metadata fields are deployment-dependent.
 
 It contains:
 
@@ -672,7 +760,9 @@ bound by registration.
 It contains:
 
 * `device_id` (required, text):
-  canonical participant identifier established or confirmed by the service.
+  stable canonical participant identifier established or confirmed by the
+  service. It MUST be unique among participants in the service's registration
+  scope and bound to the authenticated participant.
 
 ## Device Declaration Object
 
@@ -681,9 +771,9 @@ information.
 At minimum it contains `device_id`, `declaration_id`, and a non-empty
 `statements` array.
 Declaration statements use the shared taxonomy dimensions defined in
-{{?I-D.draft-dsmullen-ppd-taxonomy}}.
+{{I-D.draft-dsmullen-ppd-taxonomy}}.
 The taxonomy document defines the meaning of those fields, the qualifier
-families used with them, and the core semantic floor that keeps comparison
+families used with them, and the shared core vocabulary that keeps comparison
 computable across richer vocabularies; this protocol document defines only how
 such statements are carried.
 This document uses `operation` for participant-facing protocol exchanges such
@@ -707,8 +797,8 @@ It contains:
 * `taxonomy` (optional, Taxonomy Context Object):
   release context and any required non-core prefix declarations;
 * `statements` (required, non-empty array of Declaration Statement Objects):
-  participant-supplied descriptive dataflow cases stating which taxonomy-
-  defined combinations apply to this participant.
+  participant-supplied descriptive dataflow cases stating which
+  taxonomy-defined combinations apply to this participant.
 
 If a declaration uses any non-core compact prefix in its statements or
 constraints, the `taxonomy` object is REQUIRED.
@@ -739,7 +829,7 @@ It contains:
   brought. For `use` and `inference`, it identifies the context in which that
   dataflow occurs. For `transfer`, it identifies the recipient-side context
   into which data is transferred. The semantic meaning of this field is
-  defined by {{?I-D.draft-dsmullen-ppd-taxonomy}}; and
+  defined by {{I-D.draft-dsmullen-ppd-taxonomy}}; and
 * `constraints` (optional, Constraints Object):
   structured qualifiers that refine the statement.
 
@@ -875,7 +965,7 @@ It contains:
   brought. For `use` and `inference`, it identifies the context in which that
   dataflow occurs. For `transfer`, it identifies the recipient-side context
   into which data is transferred. The semantic meaning of this field is
-  defined by {{?I-D.draft-dsmullen-ppd-taxonomy}};
+  defined by {{I-D.draft-dsmullen-ppd-taxonomy}};
 * `effect` (required, text):
   normative rule effect, currently one of `allow` or `deny`; and
 * `constraints` (optional, Constraints Object):
@@ -892,7 +982,7 @@ qualifiers without requiring a large qualifier language in the baseline draft.
 It is shared by declaration statements and policy rules. The wire container is
 named `constraints`, but the companion taxonomy work defines its members as
 qualifiers on atomic dataflows.
-{{?I-D.draft-dsmullen-ppd-taxonomy}} also defines the semantic meaning of
+{{I-D.draft-dsmullen-ppd-taxonomy}} also defines the semantic meaning of
 `retention`, `processing_boundary`, and `jurisdiction`; this document defines
 only their participant-facing wire representation.
 
@@ -1024,8 +1114,10 @@ An Acknowledgment Result Object example is:
 
 ## Error Object
 
-Error responses SHOULD use `application/problem+json` and a structured error
-object with at least:
+Error responses SHOULD use Problem Details for HTTP APIs {{RFC9457}} with the
+`Content-Type: application/problem+json` header field.
+An error response using this format MUST conform to RFC 9457 and include at
+least:
 
 * `type`:
   problem type identifier, including PPD-specific problem types when
@@ -1033,7 +1125,8 @@ object with at least:
 * `title`:
   short problem summary;
 * `status`:
-  HTTP status code for this error; and
+  HTTP status code for this error, which MUST match the actual HTTP response
+  status; and
 * `detail`:
   human-readable explanation when useful.
 
@@ -1048,16 +1141,16 @@ Error responses MUST NOT leak more household or participant metadata than is
 necessary to explain the failure.
 
 For PPD-specific problems, the `type` member SHOULD be one of the following
-relative references:
+absolute URIs:
 
-* `invalid-request`
-* `invalid-participant-binding`
-* `reassociation-required`
-* `stale-association`
-* `policy-instance-mismatch`
-* `unsupported-taxonomy-term`
-* `term-resolution-failed`
-* `policy-authority-unavailable`
+* `https://iana.org/assignments/http-problem-types#ppd-invalid-request`
+* `https://iana.org/assignments/http-problem-types#ppd-invalid-participant-binding`
+* `https://iana.org/assignments/http-problem-types#ppd-reassociation-required`
+* `https://iana.org/assignments/http-problem-types#ppd-stale-association`
+* `https://iana.org/assignments/http-problem-types#ppd-policy-instance-mismatch`
+* `https://iana.org/assignments/http-problem-types#ppd-unsupported-taxonomy-term`
+* `https://iana.org/assignments/http-problem-types#ppd-term-resolution-failed`
+* `https://iana.org/assignments/http-problem-types#ppd-policy-authority-unavailable`
 
 # Error Handling
 
@@ -1082,13 +1175,17 @@ At minimum, participants need to handle:
 
 The initial PPD-specific problem vocabulary is:
 
+The short labels below describe the problems; they are not values for the
+Problem Details `type` member. When a PPD-specific problem type is used, the
+`type` member carries the corresponding absolute URI listed above.
+
 * `invalid-request`:
   malformed request payload, missing required fields, or invalid field shape;
 * `invalid-participant-binding`:
   authenticated participant identity does not match the bound registration or
   requested participant identifier;
 * `reassociation-required`:
-  current association is no longer valid and the participant must replay the
+  current association is no longer valid and the participant must repeat the
   required lifecycle steps;
 * `stale-association`:
   the acknowledged policy instance may still be current, but freshness expired
@@ -1169,12 +1266,58 @@ acknowledgment history.
 Where policy tags, labels, or other string identifiers are exchanged in this
 protocol, future profiles SHOULD define comparison and storage behavior that is
 consistent across vendors and locales.
-Where internationalized strings are used, alignment with {{?RFC7564}} SHOULD be
+Where internationalized strings are used, alignment with {{?RFC8264}} SHOULD be
 considered.
 
 # IANA Considerations
 
-This document has no IANA actions.
+This document requests registration of the following problem types in the
+HTTP Problem Types registry {{RFC9457}}:
+
+* Type URI: `https://iana.org/assignments/http-problem-types#ppd-invalid-request`
+  Title: PPD Invalid Request
+  Recommended HTTP Status Code: `400`
+  Reference: This document
+* Type URI: `https://iana.org/assignments/http-problem-types#ppd-invalid-participant-binding`
+  Title: PPD Invalid Participant Binding
+  Recommended HTTP Status Code: `401` or `403`, as specified in this document
+  Reference: This document
+* Type URI: `https://iana.org/assignments/http-problem-types#ppd-reassociation-required`
+  Title: PPD Reassociation Required
+  Recommended HTTP Status Code: `409`
+  Reference: This document
+* Type URI: `https://iana.org/assignments/http-problem-types#ppd-stale-association`
+  Title: PPD Stale Association
+  Recommended HTTP Status Code: `409`
+  Reference: This document
+* Type URI: `https://iana.org/assignments/http-problem-types#ppd-policy-instance-mismatch`
+  Title: PPD Policy Instance Mismatch
+  Recommended HTTP Status Code: `409`
+  Reference: This document
+* Type URI: `https://iana.org/assignments/http-problem-types#ppd-unsupported-taxonomy-term`
+  Title: PPD Unsupported Taxonomy Term
+  Recommended HTTP Status Code: `422`
+  Reference: This document
+* Type URI: `https://iana.org/assignments/http-problem-types#ppd-term-resolution-failed`
+  Title: PPD Term Resolution Failed
+  Recommended HTTP Status Code: `422`
+  Reference: This document
+* Type URI: `https://iana.org/assignments/http-problem-types#ppd-policy-authority-unavailable`
+  Title: PPD Policy Authority Unavailable
+  Recommended HTTP Status Code: `503`
+  Reference: This document
+
+This document requests registration of the following URI suffix in the
+Well-Known URI Registry {{RFC8615}}:
+
+* URI suffix: `ppd`
+* Change controller: IETF
+* Specification document(s): This document
+* Status: permanent
+* URI schemes: `http`, `https`
+* Related information: A `GET` request to `/.well-known/ppd` returns a Service
+  Metadata Object using `application/json`. The object identifies the
+  participant-facing PPD API base URI for the advertised protocol version.
 
 --- normative
 
